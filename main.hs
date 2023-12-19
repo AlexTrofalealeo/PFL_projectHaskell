@@ -9,27 +9,117 @@ data Inst =
   deriving Show
 type Code = [Inst]
 
--- createEmptyStack :: Stack
-createEmptyStack = undefined -- TODO, Uncomment the function signature after defining Stack
+data StackType = Int Integer | TT | FF deriving (Show)
+type Stack = [StackType]
 
--- stack2Str :: Stack -> String
-stack2Str = undefined -- TODO, Uncomment all the other function type declarations as you implement them
+type State = [(String,StackType)]
 
--- createEmptyState :: State
-createEmptyState = undefined -- TODO, Uncomment the function signature after defining State
+stackValue :: StackType -> String
+stackValue TT = "True"
+stackValue FF = "False"
+stackValue (Int x) = show x
 
--- state2Str :: State -> String
-state2Str = undefined -- TODO
+createEmptyStack :: Stack
+createEmptyStack = [] -- TODO, Uncomment the function signature after defining Stack
 
--- run :: (Code, Stack, State) -> (Code, Stack, State)
-run = undefined -- TODO
+stack2Str :: Stack -> String
+stack2Str [] = ""
+stack2Str [x] = stackValue x
+stack2Str (x:xs) =  stackValue x ++ "," ++ stack2Str xs -- TODO, Uncomment all the other function type declarations as you implement them
+
+createEmptyState :: State
+createEmptyState = [] -- TODO, Uncomment the function signature after defining State
+
+state2Str :: State -> String
+state2Str [] = ""
+state2Str [(x1,x2)] = x1 ++ "=" ++ stackValue x2
+state2Str ((x1,x2):xs) = x1 ++ "=" ++ stackValue x2 ++ "," ++ state2Str xs
+
+push :: StackType -> Stack -> Stack
+push x xs = x:xs
+
+add :: Stack -> Stack
+add ((Int x1):(Int x2):xs) = Int (x1 + x2):xs
+add (_:xs) = error "Run-time error"
+
+sub :: Stack -> Stack
+sub ((Int x1):(Int x2):xs) = Int (x1 - x2):xs
+sub (_:xs) = error "Run-time error"
+
+mult :: Stack -> Stack
+mult ((Int x1):(Int x2):xs) = Int (x1 * x2):xs
+mult (_:xs) = error "Run-time error"
+
+eq :: Stack -> Stack
+eq (TT:TT:xs) = TT:xs
+eq (TT:FF:xs) = FF:xs
+eq (FF:TT:xs) = FF:xs
+eq (FF:FF:xs) = TT:xs
+eq ((Int x1):(Int x2):xs)
+  |x1 == x2 = TT:xs
+  |otherwise = FF:xs
+eq (_:xs) = error "Run-time error"
+
+le :: Stack -> Stack
+le ((Int x1):(Int x2):xs)
+  |x1 <= x2 = TT:xs
+  |otherwise = FF:xs
+le (_:xs) = error "Run-time error"
+
+store :: String -> Stack -> State -> State
+store x [] state = error "Run-time error"
+store x (x_stack:xs_stack) [] = [(x,x_stack)]
+store x (x_stack:xs_stack) ((x1,x2):state)
+  | x<x1 = (x,x_stack):((x1,x2):state)
+  | x==x1 = (x,x_stack):state
+  | otherwise = (x1,x2):store x (x_stack:xs_stack) state
+
+fetch :: String -> Stack -> State -> Stack
+fetch x stack [] = error "Run-time error"
+fetch x stack ((x1,x2):xs)
+  | x==x1 = x2:stack
+  | otherwise = fetch x stack xs
+
+myand :: Stack -> Stack
+myand (TT:TT:xs) = TT:xs
+myand (TT:FF:xs) = FF:xs
+myand (FF:TT:xs) = FF:xs
+myand (FF:FF:xs) = TT:xs
+myand (_:xs) = error "Run-time error"
+
+neg :: Stack -> Stack
+neg (TT:xs) = FF:xs
+neg (FF:xs) = TT:xs
+neg (_:xs) = error "Run-time error"
+
+run :: (Code, Stack, State) -> (Code, Stack, State)
+run ([], stack, state) = ([], stack, state)
+run ((Push x):xs, stack, state) = run (xs, push (Int x) stack, state)
+run (Tru:xs, stack, state) = run (xs, push TT stack, state)
+run (Fals:xs, stack, state) = run (xs, push FF stack, state)
+run (Add:xs, stack, state) = run (xs, add stack, state)
+run (Sub:xs, stack, state) = run (xs, sub stack, state)
+run (Mult:xs, stack, state) = run (xs, mult stack, state)
+run (Equ:xs, stack, state) = run (xs, eq stack, state)
+run (Le:xs, stack, state) = run (xs, le stack, state)
+run ((Fetch x):xs, stack, state) = run (xs, fetch x stack state, state)
+run ((Store x):xs, x_stack:xs_stack, state) = run (xs, xs_stack, store x (x_stack:xs_stack) state)
+run (And:xs, stack, state) = run (xs, myand stack, state)
+run (Neg:xs, stack, state) = run (xs, neg stack, state)
+run (Noop:xs, stack, state) = (xs, stack, state)
+run ((Branch c1 c2):xs, TT:xs_stack, state) = run (c1++xs, xs_stack, state)
+run ((Branch c1 c2):xs, FF:xs_stack, state) = run (c2++xs, xs_stack, state)
+run ((Branch c1 c2):_, _:xs_stack, state) = error "Run-time error"
+run ((Loop c1 c2):xs, stack, state) = run (c1 ++ [Branch (c2 ++[Loop c1 c2]) [Noop]] ++ xs, stack, state)
+
 
 -- To help you test your assembler
 testAssembler :: Code -> (String, String)
 testAssembler code = (stack2Str stack, state2Str state)
-  where (_,stack,state) = run(code, createEmptyStack, createEmptyState)
+  where (_,stack,state) = run (code, createEmptyStack, createEmptyState)
 
 -- Examples:
+-- testAssembler [Push 10,Push 4,Push 3] == ("3,4,10","")
 -- testAssembler [Push 10,Push 4,Push 3,Sub,Mult] == ("-10","")
 -- testAssembler [Fals,Push 3,Tru,Store "var",Store "a", Store "someVar"] == ("","a=3,someVar=False,var=True")
 -- testAssembler [Fals,Store "var",Fetch "var"] == ("False","var=False")
@@ -59,7 +149,7 @@ parse = undefined -- TODO
 -- To help you test your parser
 testParser :: String -> (String, String)
 testParser programCode = (stack2Str stack, state2Str state)
-  where (_,stack,state) = run(compile (parse programCode), createEmptyStack, createEmptyState)
+  where (_,stack,state) = run (compile (parse programCode), createEmptyStack, createEmptyState)
 
 -- Examples:
 -- testParser "x := 5; x := x - 1;" == ("","x=4")
