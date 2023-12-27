@@ -34,7 +34,7 @@
   - [x] Função que compila expressões aritméticas: `compA`.
   - [x] Função que compila expressões booleanas: `compB`.
 - [x] Definir uma função auxiliar chamada `lexer` que divide a string em uma lista de palavras. Exemplo: `lexer "23 + 4 * 421"` = `["23", "+", "4", "*", "421"]`.
-- [ ] Definir um analisador sintático que transforma um programa imperativo representado como uma string em sua representação correspondente nos dados Stm (uma lista de declarações Stm). Restrições sintáticas do programa:
+- [ ] Definir um analisador sintático chamada `parser` que transforma um programa imperativo representado como uma string em sua representação correspondente nos dados Stm (uma lista de declarações Stm). Restrições sintáticas do programa:
   - [ ] Todas as declarações terminam com ponto e vírgula (;).
   - [ ] A string deve conter espaços entre cada elemento, mas não inclui novas linhas nem tabs.
   - [ ] Variáveis começam com uma letra minúscula e não podem conter palavras reservadas como substrings.
