@@ -1,3 +1,4 @@
+main = putStrLn "Hello, World"
 -- PFL 2023/24 - Haskell practical assignment quickstart
 
 -- Part 1
@@ -132,24 +133,98 @@ testAssembler code = (stack2Str stack, state2Str state)
 
 -- Part 2
 
--- TODO: Define the types Aexp, Bexp, Stm and Program
+-- Definição das estruturas de dados para a linguagem imperativa
+data Aexp = Const Integer | Var String | AddAExpression Aexp Aexp | SubAexp Aexp Aexp | MultAExpression Aexp Aexp
+    deriving (Show)
 
--- compA :: Aexp -> Code
-compA = undefined -- TODO
+data Bexp = TrueVal | FalseVal | Eq Aexp Aexp | LeBExpression Aexp Aexp | AndBexp Bexp Bexp | Not Bexp
+    deriving (Show)
 
--- compB :: Bexp -> Code
-compB = undefined -- TODO
+data Stm = Assign String Aexp | Seq Stm Stm | If Bexp Stm Stm | While Bexp Stm
+    deriving (Show)
 
--- compile :: Program -> Code
-compile = undefined -- TODO
+-- Funções para compilar expressões aritméticas e booleanas
+compA :: Aexp -> Code
+compA (Const n) = [Push n]
+compA (Var x) = [Fetch x]
+compA (AddAExpression a1 a2) = compA a1 ++ compA a2 ++ [Add]
+compA (SubAexp a1 a2) = compA a1 ++ compA a2 ++ [Sub]
+compA (MultAExpression a1 a2) = compA a1 ++ compA a2 ++ [Mult]
 
--- parse :: String -> Program
-parse = undefined -- TODO
+compB :: Bexp -> Code
+compB TrueVal = [Tru]
+compB FalseVal = [Fals]
+compB (Eq a1 a2) = compA a1 ++ compA a2 ++ [Equ]
+compB (LeBExpression a1 a2) = compA a1 ++ compA a2 ++ [Le]
+compB (AndBexp b1 b2) = compB b1 ++ compB b2 ++ [And]
+compB (Not b) = compB b ++ [Neg]
+
+-- Função para compilar instruções
+compile :: Stm -> Code
+compile (Assign x a) = compA a ++ [Store x]
+compile (Seq s1 s2) = compile s1 ++ compile s2
+compile (If b s1 s2) = compB b ++ [Branch (compile s1) (compile s2)]
+compile (While b s) = [Loop (compB b ++ [Branch (compile s) [Noop]]) [Noop]]
+
+
+-- Função para dividir a string do programa em tokens
+lexer :: String -> [String]
+lexer = words . replaceSpecialChars
+    where replaceSpecialChars = map (\c -> if elem c ";{}()" then ' ' else c)
+
+
+-- Função para analisar a string e criar uma lista de instruções
+parse :: String -> [Stm]
+parse str = buildData (lexer str)
+
+-- Função auxiliar para construir os dados a partir dos tokens
+buildData :: [String] -> [Stm]
+buildData [] = []
+buildData tokens = 
+    let (stm, remainingTokens) = parseStm tokens
+    in stm : buildData remainingTokens
+
+
+-- Função para analisar uma instrução
+parseStm :: [String] -> (Stm, [String])
+parseStm ("if" : rest) =
+    let (cond, rest1) = parseBexp rest
+        (thenStm, rest2) = parseStm (dropWhile (/= "then") rest1)
+        (elseStm, rest3) = parseStm (dropWhile (/= "else") rest2)
+    in (If cond thenStm elseStm, dropWhile (/= ";") rest3)
+parseStm ("while" : rest) =
+    let (cond, rest1) = parseBexp rest
+        (doStm, rest2) = parseStm (dropWhile (/= "do") rest1)
+    in (While cond doStm, dropWhile (/= ";") rest2)
+-- parseStm tokens = -- Outras instruções 
+
+parseBexp :: [String] -> (Bexp, [String])
+parseBexp tokens =
+    case tokens of
+        ("True" : rest) -> (TrueVal, rest)
+        ("False" : rest) -> (FalseVal, rest)
+        ("not" : rest) ->
+            let (exp, rest1) = parseBexp rest
+            in (Not exp, rest1)
+        _ -> error "Syntax error"
+
+-- Função para analisar uma expressão
+parseExpr :: [String] -> (Aexp, [String])
+parseExpr tokens =
+    case tokens of
+        [num] -> (Const (read num), [])
+        (num : "+" : var : rest) -> (AddAExpression (Const (read num)) (Var var), rest)
+        (var : "*" : num : rest) -> (Mult, rest)
+        -- adicionar mais casos conforme necessário
+        _ -> error "Syntax error"
+
+-- Exemplo de uso:
+-- parse "x := 3; y := x + 1; z := y * 2;"
 
 -- To help you test your parser
 testParser :: String -> (String, String)
 testParser programCode = (stack2Str stack, state2Str state)
-  where (_,stack,state) = run (compile (parse programCode), createEmptyStack, createEmptyState)
+  where (_,stack,state) = run (compile (head (parse programCode)), createEmptyStack, createEmptyState)
 
 -- Examples:
 -- testParser "x := 5; x := x - 1;" == ("","x=4")
