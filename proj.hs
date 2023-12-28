@@ -1,4 +1,5 @@
 module Proj where
+import Data.Char (isDigit)
 
 -- Part 1
 
@@ -135,5 +136,70 @@ lexer = words . replaceSpecialChars
     where replaceSpecialChars = map (\c -> if elem c ";{}()" then ' ' else c)
 
 
--- parse :: String -> Program
-parse = undefined -- TODO
+-- Funções de Parsing para Aexp, Bexp, e Stm
+parseAexp :: [String] -> (Aexp, [String])
+parseAexp ("+":rest) = 
+  let (exp1, rest1) = parseAexp rest
+      (exp2, rest2) = parseAexp rest1
+  in (AddAExpression exp1 exp2, rest2)
+parseAexp ("-":rest) = 
+  let (exp1, rest1) = parseAexp rest
+      (exp2, rest2) = parseAexp rest1
+  in (SubAexp exp1 exp2, rest2)
+parseAexp ("*":rest) = 
+  let (exp1, rest1) = parseAexp rest
+      (exp2, rest2) = parseAexp rest1
+  in (MultAExpression exp1 exp2, rest2)
+parseAexp (x:rest) 
+  | all isDigit x = (Const (read x), rest)
+  | otherwise     = (Var x, rest)
+
+
+parseBexp :: [String] -> (Bexp, [String])
+parseBexp ("True":rest) = (TrueVal, rest)
+parseBexp ("False":rest) = (FalseVal, rest)
+parseBexp ("==":rest) = 
+  let (exp1, rest1) = parseAexp rest
+      (exp2, rest2) = parseAexp rest1
+  in (Eq exp1 exp2, rest2)
+parseBexp ("<=":rest) = 
+  let (exp1, rest1) = parseAexp rest
+      (exp2, rest2) = parseAexp rest1
+  in (LeBExpression exp1 exp2, rest2)
+parseBexp ("&&":rest) = 
+  let (exp1, rest1) = parseBexp rest
+      (exp2, rest2) = parseBexp rest1
+  in (AndBexp exp1 exp2, rest2)
+parseBexp ("!":rest) = 
+  let (exp, rest1) = parseBexp rest
+  in (Not exp, rest1)
+
+
+parseStm :: [String] -> (Stm, [String])
+parseStm ("if":rest) = 
+  let (cond, rest1) = parseBexp rest
+      (stm1, rest2) = parseStm rest1
+      (stm2, rest3) = parseStm rest2
+  in (If cond stm1 stm2, rest3)
+parseStm ("while":rest) = 
+  let (cond, rest1) = parseBexp rest
+      (stm, rest2) = parseStm rest1
+  in (While cond stm, rest2)
+parseStm (var:":=":rest) = 
+  let (exp, rest1) = parseAexp rest
+  in (Assign var exp, rest1)
+parseStm tokens = 
+  let (stm1, rest1) = parseStm tokens
+      (stm2, rest2) = parseStm rest1
+  in (Seq stm1 stm2, rest2)
+
+
+-- Função parse final: Converte uma string para Stm
+parse :: String -> Stm
+parse input = 
+  let (stm, rest) = parseStm (lexer input)
+      parseSeq acc [] = acc
+      parseSeq acc rest =
+        let (nextStm, remaining) = parseStm rest
+        in parseSeq (Seq acc nextStm) remaining
+  in parseSeq stm rest
