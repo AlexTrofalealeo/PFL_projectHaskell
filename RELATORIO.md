@@ -54,14 +54,34 @@ Usage: This initial state is essential for the machine to start processing instr
 ### `stack2Str` and `state2Str`
 
 stack2Str Function:
+
 Purpose: The stack2Str function is designed to convert the current contents of the machine's stack into a string representation. This function is vital for visualizing and debugging the state of the stack at any point in the machine's operation.
-Implementation: It carefully processes each element of the stack, transforming it into a string. The elements are displayed in their order on the stack, separated by commas, with the leftmost value in the string representing the top of the stack.
+
+
 Usage: This function is particularly useful in debugging and monitoring the stack’s status during execution, enabling a clear understanding of how operations like push, pop, or arithmetic computations affect the stack.
 
+Implementation: It carefully processes each element of the stack, transforming it into a string. The elements are displayed in their order on the stack, separated by commas, with the leftmost value in the string representing the top of the stack.
+```
+stack2Str :: Stack -> String
+stack2Str [] = ""
+stack2Str [x] = stackValue x
+stack2Str (x:xs) =  stackValue x ++ "," ++ stack2Str xs -- TODO, Uncomment all the other function type declarations as you implement them
+```
+
 state2Str Function:
+
 Purpose: The state2Str function has the crucial role of presenting the machine's state in a string format. It provides a concise and ordered representation of the variable-value pairs stored in the machine's state.
-Implementation: This function iterates through the state, which is a collection of variable-value pairs. It constructs a string representation, ensuring that each pair is formatted without spaces and uses an "=" to link variables with their corresponding values. The pairs are ordered alphabetically based on the variable name to ensure consistency and ease of reading.
+
+
 Usage: It's primarily used for outputting the state in a human-readable format, assisting in the debugging process and in understanding how the machine's state evolves over time as a result of executing various instructions.
+
+Implementation: This function iterates through the state, which is a collection of variable-value pairs. It constructs a string representation, ensuring that each pair is formatted without spaces and uses an "=" to link variables with their corresponding values. The pairs are ordered alphabetically based on the variable name to ensure consistency and ease of reading.
+```
+state2Str :: State -> String
+state2Str [] = ""
+state2Str [(x1,x2)] = x1 ++ "=" ++ stackValue x2
+state2Str ((x1,x2):xs) = x1 ++ "=" ++ stackValue x2 ++ "," ++ state2Str xs
+```
 
 ## Implementation of Instructions
 
