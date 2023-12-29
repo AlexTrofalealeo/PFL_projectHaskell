@@ -100,7 +100,7 @@ neg (_:xs) = error "Run-time error"
 data Aexp = Const Integer | Var String | AddAExpression Aexp Aexp | SubAexp Aexp Aexp | MultAExpression Aexp Aexp
     deriving (Show)
 
-data Bexp = TrueVal | FalseVal | Eq Aexp Aexp | LeBExpression Aexp Aexp | AndBexp Bexp Bexp | Not Bexp
+data Bexp = TrueVal | FalseVal | Eq Aexp Aexp | EqB Bexp Bexp | LeBExpression Aexp Aexp | AndBexp Bexp Bexp | Not Bexp | Empty | Rec
     deriving (Show)
 
 data Stm = Assign String Aexp | Seq Stm Stm | If Bexp Stm Stm | While Bexp Stm
@@ -130,14 +130,54 @@ compile (If b s1 s2) = compB b ++ [Branch (compile s1) (compile s2)]
 compile (While b s) = [Loop (compB b ++ [Branch (compile s) [Noop]]) [Noop]]
 
 
+lexerVar :: String -> String -> (String,String)
+lexerVar var [] = (var,[])
+lexerVar var (v:' ':rest) = (var++[v],rest)
+lexerVar var (v:';':rest) = (var++[v],';':rest)
+lexerVar var (v:'(':rest) = (var++[v],'(':rest)
+lexerVar var (v:')':rest) = (var++[v],')':rest)
+lexerVar var (v:'+':rest) = (var++[v],'+':rest)
+lexerVar var (v:'-':rest) = (var++[v],'-':rest)
+lexerVar var (v:'*':rest) = (var++[v],'*':rest)
+lexerVar var (v:':':rest) = (var++[v],':':rest)
+lexerVar var (v:'<':rest) = (var++[v],'<':rest)
+lexerVar var (v:'=':rest) = (var++[v],'=':rest)
+lexerVar var (v:rest) = lexerVar (var++[v]) rest
+
 -- Função para dividir a string do programa em tokens
 lexer :: String -> [String]
-lexer = words . replaceSpecialChars
-    where replaceSpecialChars = map (\c -> if elem c ";{}()" then ' ' else c)
+lexer [] = []
+lexer (' ':rest) = lexer rest
+lexer (';':rest) = [";"] ++ lexer rest
+lexer ('(':rest) = ["("] ++ lexer rest
+lexer (')':rest) = [")"] ++ lexer rest
+lexer ('i':'f':rest) = ["if"] ++ lexer rest
+lexer ('t':'h':'e':'n':rest) = ["then"] ++ lexer rest
+lexer ('e':'l':'s':'e':rest) = ["else"] ++ lexer rest
+lexer ('w':'h':'i':'l':'e':rest) = ["while"] ++ lexer rest
+lexer ('d':'o':rest) = ["do"] ++ lexer rest
+lexer ('n':'o':'t':rest) = ["not"] ++ lexer rest
+lexer ('a':'n':'d':rest) = ["and"] ++ lexer rest
+lexer ('T':'r':'u':'e':rest) = ["True"] ++ lexer rest
+lexer ('F':'a':'l':'s':'e':rest) = ["False"] ++ lexer rest
+lexer (':':'=':rest) = [":="] ++ lexer rest
+lexer ('<':'=':rest) = ["<="] ++ lexer rest
+lexer ('=':'=':rest) = ["=="] ++ lexer rest
+lexer ('-':rest) = ["-"] ++ lexer rest
+lexer ('+':rest) = ["+"] ++ lexer rest
+lexer ('*':rest) = ["*"] ++ lexer rest
+lexer ('=':rest) = ["="] ++ lexer rest
+lexer rest =
+  let (var, rest1) = lexerVar [] rest
+  in [var] ++ lexer rest1
+
 
 
 -- Funções de Parsing para Aexp, Bexp, e Stm
 parseAexp :: [String] -> (Aexp, [String])
+parseAexp (";":rest) = parseAexp rest
+parseAexp ("(":rest) = parseAexp rest
+parseAexp (")":rest) = parseAexp rest
 parseAexp ("+":rest) = 
   let (exp1, rest1) = parseAexp rest
       (exp2, rest2) = parseAexp rest1
@@ -155,34 +195,60 @@ parseAexp (x:rest)
   | otherwise     = (Var x, rest)
 
 
-parseBexp :: [String] -> (Bexp, [String])
-parseBexp ("True":rest) = (TrueVal, rest)
-parseBexp ("False":rest) = (FalseVal, rest)
-parseBexp ("==":rest) = 
-  let (exp1, rest1) = parseAexp rest
-      (exp2, rest2) = parseAexp rest1
-  in (Eq exp1 exp2, rest2)
-parseBexp ("<=":rest) = 
-  let (exp1, rest1) = parseAexp rest
-      (exp2, rest2) = parseAexp rest1
-  in (LeBExpression exp1 exp2, rest2)
-parseBexp ("&&":rest) = 
-  let (exp1, rest1) = parseBexp rest
-      (exp2, rest2) = parseBexp rest1
-  in (AndBexp exp1 exp2, rest2)
-parseBexp ("!":rest) = 
-  let (exp, rest1) = parseBexp rest
+parseBexp :: Bexp -> [String] -> (Bexp, [String]) -- recursive while != then or do
+parseBexp Rec (";":rest) = parseBexp Rec rest
+parseBexp Rec ("(":rest) = parseBexp Rec rest
+parseBexp Rec (")":rest) = parseBexp Rec rest
+parseBexp Rec ("True":rest) = (TrueVal, rest)
+parseBexp Rec ("False":rest) = (FalseVal, rest)
+parseBexp Rec (v1:"==":v2:rest) =
+  let (exp1, rest1) = parseAexp [v1]
+      (exp2, rest2) = parseAexp [v2]
+  in (Eq exp1 exp2, rest)
+parseBexp Rec (v1:"<=":v2:rest) = 
+  let (exp1, rest1) = parseAexp [v1]
+      (exp2, rest2) = parseAexp [v2]
+  in (LeBExpression exp1 exp2, rest)
+parseBexp Rec ("not":rest) = 
+  let (exp, rest1) = parseBexp Rec rest
   in (Not exp, rest1)
+parseBexp last (";":rest) = parseBexp last rest
+parseBexp last ("(":rest) = parseBexp last rest
+parseBexp last (")":rest) = parseBexp last rest
+parseBexp last ("True":rest) = parseBexp (TrueVal) rest
+parseBexp last ("False":rest) = parseBexp (FalseVal) rest
+parseBexp last (v1:"==":v2:rest) =
+  let (exp1, rest1) = parseAexp [v1]
+      (exp2, rest2) = parseAexp [v2]
+  in parseBexp (Eq exp1 exp2) rest
+parseBexp last (v1:"<=":v2:rest) = 
+  let (exp1, rest1) = parseAexp [v1]
+      (exp2, rest2) = parseAexp [v2]
+  in parseBexp (LeBExpression exp1 exp2) rest
+parseBexp last ("and":rest) = 
+  let (exp1, rest1) = parseBexp Rec rest
+  in parseBexp (AndBexp last exp1) rest1
+parseBexp last ("=":rest) = 
+  let (exp1, rest1) = parseBexp Rec rest
+  in parseBexp (EqB last exp1) rest1
+parseBexp last ("not":rest) = 
+  let (exp, rest1) = parseBexp Rec rest
+  in parseBexp (Not exp) rest1
+parseBexp last ("then":rest) = (last,rest)
+parseBexp last ("do":rest) = (last,rest)
 
 
 parseStm :: [String] -> (Stm, [String])
+partStm (";":rest) = parseStm rest
+partStm ("(":rest) = parseStm rest
+partStm (")":rest) = parseStm rest
 parseStm ("if":rest) = 
-  let (cond, rest1) = parseBexp rest
-      (stm1, rest2) = parseStm rest1
+  let (cond, rest1) = parseBexp Empty rest
+      (stm1, _:rest2) = parseStm rest1
       (stm2, rest3) = parseStm rest2
   in (If cond stm1 stm2, rest3)
 parseStm ("while":rest) = 
-  let (cond, rest1) = parseBexp rest
+  let (cond, rest1) = parseBexp Empty rest
       (stm, rest2) = parseStm rest1
   in (While cond stm, rest2)
 parseStm (var:":=":rest) = 
