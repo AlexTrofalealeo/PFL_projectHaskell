@@ -41,19 +41,23 @@ State: The State type in our machine simulation is akin to a snapshot of the mac
 
 ### `createEmptyStack` and `createEmptyState`
 
-createEmptyStack Function:
+**createEmptyStack Function:**
 Purpose: This function plays a critical role in initializing the low-level machine's operation by creating and returning an empty stack. The empty stack serves as a foundational element, necessary for starting computations and operations within the machine.
+
 Implementation: The function is designed to generate a stack with no elements. It ensures that the stack is ready to accept values and instructions, laying the groundwork for subsequent computational processes.
+
 Usage: It is utilized at the beginning of the machine's operation to ensure a clean and predictable start, free from residual data or states.
 
-createEmptyState Function:
+**createEmptyState Function:**
 Purpose: Similar to createEmptyStack, the createEmptyState function is crucial for initializing the machine's state. It generates an initial, blank state that is fundamental for the machine's operation.
+
 Implementation: This function sets up an empty state, typically represented by a clear storage structure, devoid of any variable bindings or pre-existing values.
+
 Usage: This initial state is essential for the machine to start processing instructions from a known and consistent baseline, avoiding unpredictable behaviors that could arise from uninitialized or pre-filled states.
 
 ### `stack2Str` and `state2Str`
 
-stack2Str Function:
+**stack2Str Function:**
 
 Purpose: The stack2Str function is designed to convert the current contents of the machine's stack into a string representation. This function is vital for visualizing and debugging the state of the stack at any point in the machine's operation.
 
@@ -68,7 +72,7 @@ stack2Str [x] = stackValue x
 stack2Str (x:xs) =  stackValue x ++ "," ++ stack2Str xs -- TODO, Uncomment all the other function type declarations as you implement them
 ```
 
-state2Str Function:
+**state2Str Function:**
 
 Purpose: The state2Str function has the crucial role of presenting the machine's state in a string format. It provides a concise and ordered representation of the variable-value pairs stored in the machine's state.
 
