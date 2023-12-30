@@ -110,24 +110,26 @@ data Stm = Assign String Aexp | Seq [Stm] | If Bexp Stm Stm | While Bexp Stm | E
 compA :: Aexp -> Code
 compA (Const n) = [Push n]
 compA (Var x) = [Fetch x]
-compA (AddAExpression a1 a2) = compA a1 ++ compA a2 ++ [Add]
-compA (SubAexp a1 a2) = compA a1 ++ compA a2 ++ [Sub]
-compA (MultAExpression a1 a2) = compA a1 ++ compA a2 ++ [Mult]
+compA (AddAExpression a1 a2) = compA a2 ++ compA a1 ++ [Add]
+compA (SubAexp a1 a2) = compA a2 ++ compA a1 ++ [Sub]
+compA (MultAExpression a1 a2) = compA a2 ++ compA a1 ++ [Mult]
 
 compB :: Bexp -> Code
 compB TrueVal = [Tru]
 compB FalseVal = [Fals]
-compB (Eq a1 a2) = compA a1 ++ compA a2 ++ [Equ]
-compB (LeBExpression a1 a2) = compA a1 ++ compA a2 ++ [Le]
-compB (AndBexp b1 b2) = compB b1 ++ compB b2 ++ [And]
+compB (Eq a1 a2) = compA a2 ++ compA a1 ++ [Equ]
+compB (EqB a1 a2) = compB a2 ++ compB a1 ++ [Equ]
+compB (LeBExpression a1 a2) = compA a2 ++ compA a1 ++ [Le]
+compB (AndBexp b1 b2) = compB b2 ++ compB b1 ++ [And]
 compB (Not b) = compB b ++ [Neg]
 
 -- Função para compilar instruções
-compile :: Stm -> Code
-compile (Assign x a) = compA a ++ [Store x]
---compile (Seq s1 s2) = compile s1 ++ compile s2
-compile (If b s1 s2) = compB b ++ [Branch (compile s1) (compile s2)]
-compile (While b s) = [Loop (compB b ++ [Branch (compile s) [Noop]]) [Noop]]
+compile :: [Stm] -> Code
+compile [] = []
+compile ((Assign x a):rest) = compA a ++ [Store x] ++ compile rest
+compile ((Seq s1):rest) = compile s1 ++ compile rest
+compile ((If b s1 s2):rest) = compB b ++ [Branch (compile [s1]) (compile [s2])] ++ compile rest
+compile ((While b s):rest) = [Loop (compB b) (compile [s])] ++ compile rest
 
 
 lexerVar :: String -> String -> (String,String)
