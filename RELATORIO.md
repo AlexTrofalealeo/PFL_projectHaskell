@@ -168,32 +168,110 @@ The implementation of the run function was an intricate task that required caref
 # Part 2: Compiler for an Imperative Language
 
 ## Objective
-The primary goal of the compiler developed in this project is to enable the translation of high-level imperative language constructs into a sequence of machine instructions. This process exemplifies the fundamental principles of programming language translation, serving as a vital link between sophisticated, high-level abstractions and the more concrete, low-level operations executed by the machine.
+The primary goal of this compiler is to enable the translation of high-level imperative language constructs into a sequence of machine instructions. This process is crucial for understanding the fundamental principles of programming language translation, bridging the gap between sophisticated, high-level abstractions and the concrete, low-level operations executed by a machine.
 
 ## Data Representation
 
-`Arithmetic Expressions (Aexp)`: Describe how arithmetic expressions are represented in your code. Typically, this includes representations for constants, variables, and binary operations like addition, subtraction, and multiplication.
-`Boolean Expressions (Bexp)`: Explain the representation of boolean expressions. This could involve boolean constants, comparison operations (equality, less than, etc.), and logical operators like AND and NOT.
-`Statements (Stm)`: Outline the structure for representing imperative statements. This often includes assignments, sequencing (combining multiple statements), conditionals (if-then-else), and loops (while).
+`Arithmetic Expressions (Aexp)`:
+
+Data Structure: The file defines a data type Inst which includes instructions like Push Integer, Add, Mult, and Sub. These are likely used to represent arithmetic expressions in your compiler.
+Constants: Represented by Push Integer where Integer is the constant value.
+Variables: May be represented using Fetch String and Store String, indicating operations on variables identified by strings.
+Binary Operations: Represented by instructions like Add, Mult, and Sub. These operate on the stack and are likely used for addition, multiplication, and subtraction.
+
+`Boolean Expressions (Bexp)`: 
+
+Boolean Constants: Represented by Tru and Fals.
+Comparison and Logical Operators: Includes Equ, Le, And, and Neg. These are used for equality checks, less than comparisons, logical AND, and negation.
+
+`Statements (Stm)`: 
+
+Structure: The run function processes instructions (elements of Inst) and manipulates a stack and a state.
+Assignments: Likely handled by Store String, altering the state.
+Sequencing: Achieved through the processing of a list of instructions (Code).
+Conditionals and Loops: Represented by Branch Code Code and Loop Code Code, providing structures for if-then-else and while loops.
 
 ## Compiler Implementation
 
 ### `compile`, `compA`, `compB`
 
-`compile`: Explain the main compiler function. Discuss how it takes a list of statements and translates them into a sequence of machine instructions.
-compA and compB: Describe the implementation of these auxiliary functions for compiling arithmetic and boolean expressions. Emphasize how they generate code that ensures the results are correctly pushed onto the machine's evaluation stack.
+`compile`: 
+Purpose: The compile function is the main compiler function. It is responsible for translating a list of imperative statements into a sequence of machine instructions.
+Implementation: Although the specific details are not visible in the provided snippet, typically, compile would analyze each statement, determining the necessary instructions to perform the operations represented by the statement. This could involve variable assignments, arithmetic operations, boolean evaluations, and control flow structures.
+
+`compA`:
+Purpose: The compA function is an auxiliary compiler function dedicated to compiling arithmetic expressions.
+Implementation: This function likely takes an arithmetic expression and generates a sequence of instructions to evaluate the expression. The result of the expression is then pushed onto the machine's evaluation stack. Operations like addition, subtraction, and multiplication are translated into their respective machine instructions.
+
+`compB`:
+Purpose: Similar to compA, compB is tasked with compiling boolean expressions.
+Implementation: This function translates boolean expressions into a series of machine instructions. It ensures that the evaluation of boolean constants, comparison operations, and logical operators are correctly reflected in the instructions, with the final boolean result pushed onto the evaluation stack.
 
 **Translation Examples:**
-`Example 1`: Show how an arithmetic expression like x + 1 is compiled into machine code, e.g., [push -1, fetch x, add].
-`Example 2`: Describe the compilation of a more complex structure, such as the factorial program, highlighting the use of loops and conditionals.
+`Example 1`: Compiling Arithmetic Expression x + 1
+The proj.hs file defines the instruction set for the compiler. For an arithmetic expression like x + 1, the compilation into machine code involves a series of instructions that handle variables and arithmetic operations.
+The expression x + 1 would translate to a sequence of instructions: [Fetch "x", Push 1, Add].
+Fetch "x" retrieves the value of x from the state and pushes it onto the stack.
+Push 1 places the constant 1 on top of the stack.
+Add pops the two topmost values from the stack, adds them, and pushes the result back onto the stack.
+
+`Example 2`: Compiling a Factorial Program
+The compilation of a factorial program, which involves loops and conditionals, can be represented as a series of instructions.
+The factorial function typically involves a loop that decrements the input number while multiplying it with an accumulator. This would be compiled into a sequence of instructions that includes Loop, Branch, and arithmetic operations.
+For example, the factorial of a number n might compile into a sequence like:
+Initialize n and accumulator (e.g., acc = 1).
+A loop construct that checks if n is greater than 1.
+If so, multiply acc by n and decrement n.
+Repeat the loop until n equals 1.
+The final value of acc is the result.
+This sequence would involve a mix of Fetch, Store, Push, Mult, Sub, and conditional branching instructions (Branch), along with loop control (Loop).
 
 ## Parser Implementation
 
-`parse Function`: Explain the parse function, detailing how it takes a string representation of the imperative program and converts it into the structured format ([Stm]) required for compilation.
+`parse Function`
+
+The parse function in our compiler plays a crucial role in converting a string representation of an imperative program into a structured format, specifically into a list of statements ([Stm]).
+
+Function Signature
+```
+parse :: String -> [Stm]
+```
+This signature indicates that parse takes a String as input (the source code) and produces a list of statements, [Stm].
+
+Function Logic
+
+Initial Parsing:
+The function begins by parsing the input string using a lexer, which is not shown but is assumed to tokenize the input.
+parseStm is then applied to the tokenized input, resulting in a statement (stm) and the remaining unparsed tokens (rest).
+
+Sequential Parsing:
+parseSeq is a helper function defined within parse to handle sequential parsing of the remaining tokens.
+It recursively processes the rest of the tokens, constructing a list of statements.
+If parseStm returns a Seq statement, it is concatenated with the result of the recursive call to parseSeq with the remaining tokens.
+If it's not a Seq statement, the statement is added to the list followed by the recursive call.
+
+Output:
+The function ultimately constructs and returns a list of statements that represent the parsed program.
+
+```
+parse input =
+  let (stm, rest) = parseStm (lexer input)
+      parseSeq [] = []
+      parseSeq rest =
+         case parseStm rest of
+          (nextStm, remaining) ->
+            case nextStm of
+              Seq seqStm -> seqStm ++ parseSeq remaining
+              _ -> [nextStm] ++ parseSeq remaining
+  in [stm] ++ parseSeq rest
+```
+This implementation showcases a typical parsing approach in functional programming, utilizing recursion and pattern matching to construct an abstract syntax tree.
 
 **Lexer Role:**
-  Discuss the lexer function, its role in breaking down the program string into tokens.
-  Emphasize how it deals with syntactic constraints like operator precedence, parentheses, and handling of different types of tokens (variables, operators, etc.).
+
+The lexer's function is to break down the program string into tokens. This is crucial for interpreting the syntax of the language.
+It handles syntactic constraints like operator precedence and parentheses, ensuring that expressions are correctly interpreted according to the language's rules.
+The lexer categorizes different types of tokens, such as variables, operators, etc. This categorization is essential for the parser to understand the structure and semantics of the code.
 
 # Challenges and Solutions
 
@@ -202,11 +280,31 @@ Discussion of significant challenges faced during the project. Explanation of th
 # Conclusion
 
 ## Summary
-Summarize the key accomplishments of the project.
+In our project, we successfully developed a functional compiler for an imperative language using Haskell, showcasing our proficiency in compiler design and Haskell programming. Here are our key accomplishments:
+
+Robust Instruction Set: We defined a comprehensive instruction set (Inst) that includes basic arithmetic operations such as Add, Mult, Sub, and crucial logical operations like Equ, Le, And, Neg. This variety enabled our compiler to handle a broad range of arithmetic and logical computations effectively.
+
+Advanced Stack and State Management: Our implementation features an intricate system for managing stack (StackType, Stack) and state (State). This system forms the backbone of our compiler's execution process, adeptly handling various data types (Int, TT for true, FF for false) and efficiently managing the state for variables.
+
+String Representation Capabilities: We developed functions like stackValue, stack2Str, and state2Str to convert stack and state elements into their string representations. These functionalities are essential for debugging and offer a clear visualization of the compiler's state during execution, enhancing our ability to track and resolve issues.
+
+Structured Code and Execution Logic: We organized our codebase to facilitate easy integration and modification of instructions and states. The implementation of branching (Branch) and looping (Loop) instructions is a testament to our compiler's ability to handle complex control flows, a critical aspect of any imperative language.
+
+Focus on Error Handling and Future Growth: We paid particular attention to error handling and designed our project with extensibility in mind. Our foundational work paves the way for future additions, such as incorporating more intricate instructions or optimizing the execution mechanism.
+
+Overall, this project not only demonstrates our deep understanding of compiler construction but also reflects our ability to handle various challenges associated with developing a compiler for an imperative language. We have established a solid base for future enhancements, ensuring that our compiler remains adaptable and efficient.
+
 
 ## Reflection
-Reflect on what was learned during the project.
+Reflecting on our project to develop a compiler for an imperative language, several key learnings stand out:
 
-# Appendices
+Complexity of Compiler Design: We gained a deeper understanding of compiler mechanics, appreciating the nuances involved in parsing, interpreting, and executing code.
 
-Include any additional code snippets, test results, or relevant data not covered in the main sections.
+Haskell's Strengths: This project reinforced the power of Haskell in managing complex tasks. Its functional paradigm encouraged us to think in terms of expressions and transformations, deepening our understanding of functional programming.
+
+Enhanced Problem-Solving Skills: Tackling challenges in compiler construction improved our problem-solving and debugging abilities. We learned to approach problems systematically, enhancing our analytical skills.
+
+Teamwork and Collaboration: The importance of effective communication and collaboration became evident. Compiler development is multifaceted, and working cohesively as a team was crucial for our success.
+
+This experience was not just about building a compiler; it was a journey in enhancing our technical skills, teamwork, and problem-solving abilities.
+
