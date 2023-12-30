@@ -85,7 +85,7 @@ myand :: Stack -> Stack
 myand (TT:TT:xs) = TT:xs
 myand (TT:FF:xs) = FF:xs
 myand (FF:TT:xs) = FF:xs
-myand (FF:FF:xs) = TT:xs
+myand (FF:FF:xs) = FF:xs
 myand (_:xs) = error "Run-time error"
 
 neg :: Stack -> Stack
@@ -286,6 +286,9 @@ parseBexp (Aexp last) ("<=":rest) =
 parseBexp last ("and":rest) =
   let (exp1, rest1) = parseBexp Rec rest
   in parseBexp (AndBexp last exp1) rest1
+parseBexp (AndBexp x y) ("=":rest) =
+  let (exp1, rest1) = parseBexp Rec rest
+  in parseBexp (AndBexp x (EqB y exp1)) rest1
 parseBexp last ("=":rest) =
   let (exp1, rest1) = parseBexp Rec rest
   in parseBexp (EqB last exp1) rest1
@@ -329,6 +332,9 @@ parseBexpPriority (Aexp last) ("<=":rest) =
 parseBexpPriority last ("and":rest) =
   let (exp1, rest1) = parseBexp Rec rest
   in parseBexpPriority (AndBexp last exp1) rest1
+parseBexpPriority (AndBexp x y) ("=":rest) =
+  let (exp1, rest1) = parseBexp Rec rest
+  in parseBexpPriority (AndBexp x (EqB y exp1)) rest1
 parseBexpPriority last ("=":rest) =
   let (exp1, rest1) = parseBexp Rec rest
   in parseBexpPriority (EqB last exp1) rest1
