@@ -97,13 +97,13 @@ neg (_:xs) = error "Run-time error"
 -- Part 2
 
 -- Definição das estruturas de dados para a linguagem imperativa
-data Aexp = Const Integer | Var String | AddAExpression Aexp Aexp | SubAexp Aexp Aexp | MultAExpression Aexp Aexp
+data Aexp = Const Integer | Var String | AddAExpression Aexp Aexp | SubAexp Aexp Aexp | MultAExpression Aexp Aexp | AEmpty
     deriving (Show)
 
-data Bexp = TrueVal | FalseVal | Eq Aexp Aexp | EqB Bexp Bexp | LeBExpression Aexp Aexp | AndBexp Bexp Bexp | Not Bexp | Empty | Rec
+data Bexp = TrueVal | FalseVal | Eq Aexp Aexp | EqB Bexp Bexp | LeBExpression Aexp Aexp | AndBexp Bexp Bexp | Not Bexp | BEmpty | Rec | Aexp Aexp | RecAexp Aexp
     deriving (Show)
 
-data Stm = Assign String Aexp | Seq Stm Stm | If Bexp Stm Stm | While Bexp Stm
+data Stm = Assign String Aexp | Seq [Stm] | If Bexp Stm Stm | While Bexp Stm | Empty
     deriving (Show)
 
 -- Funções para compilar expressões aritméticas e booleanas
@@ -125,7 +125,7 @@ compB (Not b) = compB b ++ [Neg]
 -- Função para compilar instruções
 compile :: Stm -> Code
 compile (Assign x a) = compA a ++ [Store x]
-compile (Seq s1 s2) = compile s1 ++ compile s2
+--compile (Seq s1 s2) = compile s1 ++ compile s2
 compile (If b s1 s2) = compB b ++ [Branch (compile s1) (compile s2)]
 compile (While b s) = [Loop (compB b ++ [Branch (compile s) [Noop]]) [Noop]]
 
@@ -174,98 +174,225 @@ lexer rest =
 
 
 -- Funções de Parsing para Aexp, Bexp, e Stm
-parseAexp :: [String] -> (Aexp, [String])
-parseAexp (";":rest) = parseAexp rest
-parseAexp ("(":rest) = parseAexp rest
-parseAexp (")":rest) = parseAexp rest
-parseAexp ("+":rest) = 
-  let (exp1, rest1) = parseAexp rest
-      (exp2, rest2) = parseAexp rest1
-  in (AddAExpression exp1 exp2, rest2)
-parseAexp ("-":rest) = 
-  let (exp1, rest1) = parseAexp rest
-      (exp2, rest2) = parseAexp rest1
-  in (SubAexp exp1 exp2, rest2)
-parseAexp ("*":rest) = 
-  let (exp1, rest1) = parseAexp rest
-      (exp2, rest2) = parseAexp rest1
-  in (MultAExpression exp1 exp2, rest2)
-parseAexp (x:rest) 
-  | all isDigit x = (Const (read x), rest)
-  | otherwise     = (Var x, rest)
+parseAexp :: Aexp -> [String] -> (Aexp, [String])
+parseAexp last [] = (last, [])
+parseAexp last (";":rest) = (last,rest)
+parseAexp last ("==":rest) = (last,"==":rest)
+parseAexp last ("<=":rest) = (last,"<=":rest)
+parseAexp last (":=":rest) = (last,rest)
+parseAexp last ("=":rest) = (last,"=":rest)
+parseAexp last ("(":rest) =
+  let (a,rest1) = parseAexpPriority last rest
+  in parseAexp a rest1
+parseAexp last (")":rest) = (last, ")":rest)
+parseAexp last ("and":rest) = (last, "and":rest)
+parseAexp last ("do":rest) = (last, "do":rest)
+parseAexp last ("then":rest) = (last, "then":rest)
+parseAexp last ("else":rest) = (last, rest)
+parseAexp last ("+":v1:"*":rest) =
+  let (exp1, rest1) = parseAexp last (v1:"*":rest)
+  in (AddAExpression last exp1, rest1)
+parseAexp last ("-":v1:"*":rest) =
+  let (exp1, rest1) = parseAexp last (v1:"*":rest)
+  in (SubAexp last exp1, rest1)
+parseAexp last ("+":"(":rest) =
+  let (exp1, rest1) = parseAexp last ("(":rest)
+  in (AddAExpression last exp1, rest1)
+parseAexp last ("-":"(":rest) =
+  let (exp1, rest1) = parseAexp last ("(":rest)
+  in (SubAexp last exp1, rest1)
+parseAexp last ("*":"(":rest) =
+  let (exp1, rest1) = parseAexp last ("(":rest)
+  in (MultAExpression last exp1, rest1)
+parseAexp last ("+":v1:rest) =
+  let (exp1, _) = parseAexp last [v1]
+  in parseAexp (AddAExpression last exp1) rest
+parseAexp last ("-":v1:rest) =
+  let (exp1, _) = parseAexp last [v1]
+  in parseAexp (SubAexp last exp1) rest
+parseAexp last ("*":v1:rest) =
+  let (exp1, _) = parseAexp last [v1]
+  in parseAexp (MultAExpression last exp1) rest
+parseAexp last (x:rest)
+  | all isDigit x = parseAexp (Const (read x)) rest
+  | otherwise     = parseAexp (Var x) rest
+
+parseAexpPriority :: Aexp -> [String] -> (Aexp, [String])
+parseAexpPriority last ("(":rest) = parseAexpPriority last rest
+parseAexpPriority last (")":rest) = (last, rest)
+parseAexpPriority last ("+":v1:"*":rest) =
+  let (exp1, rest1) = parseAexp last (v1:"*":rest)
+  in (AddAExpression last exp1, rest1)
+parseAexpPriority last ("-":v1:"*":rest) =
+  let (exp1, rest1) = parseAexp last (v1:"*":rest)
+  in (SubAexp last exp1, rest1)
+parseAexpPriority last ("+":"(":rest) =
+  let (exp1, rest1) = parseAexp last ("(":rest)
+  in (AddAExpression last exp1, rest1)
+parseAexpPriority last ("-":"(":rest) =
+  let (exp1, rest1) = parseAexp last ("(":rest)
+  in (SubAexp last exp1, rest1)
+parseAexpPriority last ("*":"(":rest) =
+  let (exp1, rest1) = parseAexp last ("(":rest)
+  in (MultAExpression last exp1, rest1)
+parseAexpPriority last ("+":v1:rest) =
+  let (exp1, _) = parseAexp last [v1]
+  in parseAexpPriority (AddAExpression last exp1) rest
+parseAexpPriority last ("-":v1:rest) =
+  let (exp1, _) = parseAexp last [v1]
+  in parseAexpPriority (SubAexp last exp1) rest
+parseAexpPriority last ("*":v1:rest) =
+  let (exp1, _) = parseAexp last [v1]
+  in parseAexpPriority (MultAExpression last exp1) rest
+parseAexpPriority last (x:rest)
+  | all isDigit x = parseAexpPriority (Const (read x)) rest
+  | otherwise     = parseAexpPriority (Var x) rest
 
 
 parseBexp :: Bexp -> [String] -> (Bexp, [String]) -- recursive while != then or do
+parseBexp last ("then":rest) = (last,rest)
+parseBexp last ("do":rest) = (last,rest)
 parseBexp Rec (";":rest) = parseBexp Rec rest
-parseBexp Rec ("(":rest) = parseBexp Rec rest
+parseBexp Rec ("(":rest) = parseBexpPriority Rec rest
 parseBexp Rec (")":rest) = parseBexp Rec rest
 parseBexp Rec ("True":rest) = (TrueVal, rest)
 parseBexp Rec ("False":rest) = (FalseVal, rest)
-parseBexp Rec (v1:"==":v2:rest) =
-  let (exp1, rest1) = parseAexp [v1]
-      (exp2, rest2) = parseAexp [v2]
-  in (Eq exp1 exp2, rest)
-parseBexp Rec (v1:"<=":v2:rest) = 
-  let (exp1, rest1) = parseAexp [v1]
-      (exp2, rest2) = parseAexp [v2]
-  in (LeBExpression exp1 exp2, rest)
-parseBexp Rec ("not":rest) = 
+parseBexp (RecAexp last) ("==":rest) =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in (Eq last exp1, rest1)
+parseBexp (RecAexp last) ("<=":rest) =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in (LeBExpression last exp1, rest1)
+parseBexp Rec ("not":rest) =
   let (exp, rest1) = parseBexp Rec rest
   in (Not exp, rest1)
-parseBexp last (";":rest) = parseBexp last rest
-parseBexp last ("(":rest) = parseBexp last rest
+parseBexp Rec rest =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in parseBexp (RecAexp exp1) rest1
+parseBexp last [] = (last,[])
+parseBexp last (";":rest) = (last,rest)
+parseBexp last ("(":rest) = parseBexpPriority last rest
 parseBexp last (")":rest) = parseBexp last rest
-parseBexp last ("True":rest) = parseBexp (TrueVal) rest
-parseBexp last ("False":rest) = parseBexp (FalseVal) rest
-parseBexp last (v1:"==":v2:rest) =
-  let (exp1, rest1) = parseAexp [v1]
-      (exp2, rest2) = parseAexp [v2]
-  in parseBexp (Eq exp1 exp2) rest
-parseBexp last (v1:"<=":v2:rest) = 
-  let (exp1, rest1) = parseAexp [v1]
-      (exp2, rest2) = parseAexp [v2]
-  in parseBexp (LeBExpression exp1 exp2) rest
-parseBexp last ("and":rest) = 
+parseBexp last ("True":rest) = parseBexp TrueVal rest
+parseBexp last ("False":rest) = parseBexp FalseVal rest
+parseBexp (Aexp last) ("==":rest) =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in parseBexp (Eq last exp1) rest1
+parseBexp (Aexp last) ("<=":rest) =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in parseBexp (LeBExpression last exp1) rest1
+parseBexp last ("and":rest) =
   let (exp1, rest1) = parseBexp Rec rest
   in parseBexp (AndBexp last exp1) rest1
-parseBexp last ("=":rest) = 
+parseBexp last ("=":rest) =
   let (exp1, rest1) = parseBexp Rec rest
   in parseBexp (EqB last exp1) rest1
-parseBexp last ("not":rest) = 
+parseBexp last ("not":rest) =
   let (exp, rest1) = parseBexp Rec rest
   in parseBexp (Not exp) rest1
-parseBexp last ("then":rest) = (last,rest)
-parseBexp last ("do":rest) = (last,rest)
+parseBexp last rest =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in parseBexp (Aexp exp1) rest1
 
+
+parseBexpPriority :: Bexp -> [String] -> (Bexp, [String]) -- recursive while != then or do
+parseBexpPriority Rec (";":rest) = parseBexp Rec rest
+parseBexpPriority Rec ("(":rest) = parseBexpPriority Rec rest
+parseBexpPriority Rec (")":rest) = (Rec, rest)
+parseBexpPriority Rec ("True":rest) = (TrueVal, rest)
+parseBexpPriority Rec ("False":rest) = (FalseVal, rest)
+parseBexpPriority (RecAexp last) ("==":rest) =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in (Eq last exp1, rest1)
+parseBexpPriority (RecAexp last) ("<=":rest) =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in (LeBExpression last exp1, rest1)
+parseBexpPriority Rec ("not":rest) =
+  let (exp, rest1) = parseBexp Rec rest
+  in (Not exp, rest1)
+parseBexpPriority Rec rest =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in parseBexpPriority (RecAexp exp1) rest1
+parseBexpPriority last (";":rest) = parseBexpPriority last rest
+parseBexpPriority last ("(":rest) = parseBexpPriority last rest
+parseBexpPriority last (")":rest) = (last, rest)
+parseBexpPriority last ("True":rest) = parseBexpPriority TrueVal rest
+parseBexpPriority last ("False":rest) = parseBexpPriority FalseVal rest
+parseBexpPriority (Aexp last) ("==":rest) =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in parseBexpPriority (Eq last exp1) rest1
+parseBexpPriority (Aexp last) ("<=":rest) =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in parseBexpPriority (LeBExpression last exp1) rest1
+parseBexpPriority last ("and":rest) =
+  let (exp1, rest1) = parseBexp Rec rest
+  in parseBexpPriority (AndBexp last exp1) rest1
+parseBexpPriority last ("=":rest) =
+  let (exp1, rest1) = parseBexp Rec rest
+  in parseBexpPriority (EqB last exp1) rest1
+parseBexpPriority last ("not":rest) =
+  let (exp, rest1) = parseBexp Rec rest
+  in parseBexpPriority (Not exp) rest1
+parseBexpPriority last rest =
+  let (exp1, rest1) = parseAexp AEmpty rest
+  in parseBexpPriority (Aexp exp1) rest1
 
 parseStm :: [String] -> (Stm, [String])
-partStm (";":rest) = parseStm rest
-partStm ("(":rest) = parseStm rest
-partStm (")":rest) = parseStm rest
-parseStm ("if":rest) = 
-  let (cond, rest1) = parseBexp Empty rest
-      (stm1, _:rest2) = parseStm rest1
+parseStm [] = (Seq [],[])
+parseStm (";":rest) = parseStm rest
+parseStm ("if":rest) =
+  let (cond, rest1) = parseBexp BEmpty rest
+      (stm1, rest2) = parseStm rest1
       (stm2, rest3) = parseStm rest2
   in (If cond stm1 stm2, rest3)
-parseStm ("while":rest) = 
-  let (cond, rest1) = parseBexp Empty rest
+parseStm ("while":rest) =
+  let (cond, rest1) = parseBexp BEmpty rest
       (stm, rest2) = parseStm rest1
   in (While cond stm, rest2)
-parseStm (var:":=":rest) = 
-  let (exp, rest1) = parseAexp rest
+parseStm (var:":=":rest) =
+  let (exp, rest1) = parseAexp AEmpty rest
   in (Assign var exp, rest1)
-parseStm tokens = 
-  let (stm1, rest1) = parseStm tokens
-      (stm2, rest2) = parseStm rest1
-  in (Seq stm1 stm2, rest2)
+parseStm ("then":rest) = parseStm rest
+parseStm ("do":rest) = parseStm rest
+parseStm ("else":rest) = parseStm rest
+parseStm ("(":rest) =
+  let (stm1, rest1) = parseStmPriority rest
+  in (stm1 , rest1)
+parseStm (")":rest) = parseStm rest
+
+parseStmPriority :: [String] -> (Stm, [String])
+partStmPriority (";":rest) = parseStmPriority rest
+parseStmPriority ("if":rest) =
+  let (cond, rest1) = parseBexp BEmpty rest
+      (stm1, rest2) = parseStm rest1
+      (stm2, rest3) = parseStm rest2
+      (Seq stm, rest4) = parseStmPriority rest3
+  in (Seq ([If cond stm1 stm2]++stm),rest4)
+parseStmPriority ("while":rest) =
+  let (cond, rest1) = parseBexp BEmpty rest
+      (stm, rest2) = parseStm rest1
+      (Seq stm1, rest3) = parseStmPriority rest2
+  in (Seq ([While cond stm]++stm1), rest3)
+parseStmPriority (var:":=":rest) =
+  let (exp, rest1) = parseAexp AEmpty rest
+      (Seq stm, rest2) = parseStmPriority rest1
+  in (Seq ([Assign var exp]++stm), rest2)
+parseStmPriority ("(":rest) =
+  let (stm1, rest1) = parseStmPriority rest
+  in (stm1 , rest1)
+parseStmPriority (")":rest) = (Seq [], rest)
+parseStmPriority ("else":rest) = (Seq [], rest)
 
 
 -- Função parse final: Converte uma string para Stm
-parse :: String -> Stm
-parse input = 
+parse :: String -> [Stm]
+parse input =
   let (stm, rest) = parseStm (lexer input)
-      parseSeq acc [] = acc
-      parseSeq acc rest =
-        let (nextStm, remaining) = parseStm rest
-        in parseSeq (Seq acc nextStm) remaining
-  in parseSeq stm rest
+      parseSeq [] = []
+      parseSeq rest =
+         case parseStm rest of
+          (nextStm, remaining) ->
+            case nextStm of
+              Seq seqStm -> seqStm ++ parseSeq remaining
+              _ -> [nextStm] ++ parseSeq remaining
+  in [stm] ++ parseSeq rest
