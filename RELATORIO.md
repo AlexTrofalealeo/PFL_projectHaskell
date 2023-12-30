@@ -290,10 +290,6 @@ String Representation Capabilities: We developed functions like stackValue, stac
 
 Structured Code and Execution Logic: We organized our codebase to facilitate easy integration and modification of instructions and states. The implementation of branching (Branch) and looping (Loop) instructions is a testament to our compiler's ability to handle complex control flows, a critical aspect of any imperative language.
 
-Focus on Error Handling and Future Growth: We paid particular attention to error handling and designed our project with extensibility in mind. Our foundational work paves the way for future additions, such as incorporating more intricate instructions or optimizing the execution mechanism.
-
-Overall, this project not only demonstrates our deep understanding of compiler construction but also reflects our ability to handle various challenges associated with developing a compiler for an imperative language. We have established a solid base for future enhancements, ensuring that our compiler remains adaptable and efficient.
-
 
 ## Reflection
 Reflecting on our project to develop a compiler for an imperative language, several key learnings stand out:
