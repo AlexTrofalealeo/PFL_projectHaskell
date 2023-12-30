@@ -255,7 +255,7 @@ parseBexp :: Bexp -> [String] -> (Bexp, [String]) -- recursive while != then or 
 parseBexp last ("then":rest) = (last,rest)
 parseBexp last ("do":rest) = (last,rest)
 parseBexp Rec (";":rest) = parseBexp Rec rest
-parseBexp Rec ("(":rest) = parseBexpPriority Rec rest
+parseBexp Rec ("(":rest) = parseBexpPriority BEmpty rest
 parseBexp Rec (")":rest) = parseBexp Rec rest
 parseBexp Rec ("True":rest) = (TrueVal, rest)
 parseBexp Rec ("False":rest) = (FalseVal, rest)
@@ -302,7 +302,7 @@ parseBexp last rest =
 
 parseBexpPriority :: Bexp -> [String] -> (Bexp, [String]) -- recursive while != then or do
 parseBexpPriority Rec (";":rest) = parseBexp Rec rest
-parseBexpPriority Rec ("(":rest) = parseBexpPriority Rec rest
+parseBexpPriority Rec ("(":rest) = parseBexpPriority BEmpty rest
 parseBexpPriority Rec (")":rest) = (Rec, rest)
 parseBexpPriority Rec ("True":rest) = (TrueVal, rest)
 parseBexpPriority Rec ("False":rest) = (FalseVal, rest)
@@ -319,8 +319,9 @@ parseBexpPriority Rec rest =
   let (exp1, rest1) = parseAexp AEmpty rest
   in parseBexpPriority (RecAexp exp1) rest1
 parseBexpPriority last (";":rest) = parseBexpPriority last rest
-parseBexpPriority last ("(":rest) = parseBexpPriority last rest
-parseBexpPriority last (")":rest) = (last, rest)
+parseBexpPriority last ("(":rest) = 
+  let (l, rest1) = parseBexpPriority last rest
+  in parseBexpPriority l rest1
 parseBexpPriority last ("True":rest) = parseBexpPriority TrueVal rest
 parseBexpPriority last ("False":rest) = parseBexpPriority FalseVal rest
 parseBexpPriority (Aexp last) ("==":rest) =
@@ -332,6 +333,9 @@ parseBexpPriority (Aexp last) ("<=":rest) =
 parseBexpPriority last ("and":rest) =
   let (exp1, rest1) = parseBexp Rec rest
   in parseBexpPriority (AndBexp last exp1) rest1
+parseBexpPriority (AndBexp x y) (")":"=":rest) =
+  let (exp1, rest1) = parseBexp Rec rest
+  in parseBexpPriority (EqB (AndBexp x y) exp1) (")":rest1)
 parseBexpPriority (AndBexp x y) ("=":rest) =
   let (exp1, rest1) = parseBexp Rec rest
   in parseBexpPriority (AndBexp x (EqB y exp1)) rest1
@@ -341,6 +345,7 @@ parseBexpPriority last ("=":rest) =
 parseBexpPriority last ("not":rest) =
   let (exp, rest1) = parseBexp Rec rest
   in parseBexpPriority (Not exp) rest1
+parseBexpPriority last (")":rest) = (last, rest)
 parseBexpPriority last rest =
   let (exp1, rest1) = parseAexp AEmpty rest
   in parseBexpPriority (Aexp exp1) rest1
