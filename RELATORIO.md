@@ -1,4 +1,4 @@
-# Project Haskell - PFL 2023/2'24
+# Project Haskell - PFL 2023/2024
 
 Grupo T03_G09
 
