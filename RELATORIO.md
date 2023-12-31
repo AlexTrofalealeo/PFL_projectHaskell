@@ -9,9 +9,6 @@ Alexandre Henrique Silva dos Santos - 50%
 ## Brief Introduction
 This project involves the development of a Haskell program designed to simulate a low-level machine and to compile a small imperative language into machine instructions. This task serves as a practical application of functional programming principles, allowing for a deeper understanding of language translation and execution in computing.
 
-## Haskell Programming Language
-The project leverages Haskell's capabilities to manipulate complex data structures and functions in a concise and expressive manner. Haskell's strong typing system aids in preventing many common programming errors, thus ensuring the reliability and correctness of the simulation and compilation processes.
-
 ## Purpose of the Assignment
 The primary objective of this assignment is twofold:
 
