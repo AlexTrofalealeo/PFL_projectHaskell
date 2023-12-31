@@ -3,6 +3,7 @@
 Grupo T03_G09
 
 Ana Carolina da Costa Coutinho - 50%
+
 Alexandre Henrique Silva dos Santos - 50%
 
 ## Brief Introduction
