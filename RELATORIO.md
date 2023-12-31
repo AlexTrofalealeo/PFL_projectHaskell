@@ -15,7 +15,7 @@ The primary objective of this assignment is twofold:
 `Simulate a Low-Level Machine`: To implement a simulation of a low-level machine, where the machine configurations consist of code (a list of instructions), an evaluation stack for arithmetic and boolean expressions, and a storage state. This part of the assignment focuses on understanding the workings of basic computational constructs and their implementations in Haskell.
 
 `Compile an Imperative Language`: To develop a compiler that translates a small imperative programming language into a list of machine instructions. This involves understanding the syntax and semantics of both the source and target languages and effectively mapping high-level constructs to low-level operations.
-The assignment challenges students to apply functional programming concepts to solve problems in the domain of language processing and simulation. It also aims to enhance understanding of the core principles behind programming language design, compilation techniques, and the execution of programs.
+The assignment challenges us to apply functional programming concepts to solve problems in the domain of language processing and simulation. It also aims to enhance understanding of the core principles behind programming language design, compilation techniques, and the execution of programs.
 
 # Part 1: Low-Level Machine Simulation
 
@@ -27,24 +27,32 @@ The objective is to simulate a low-level machine that processes instructions, ma
 ### Inst Data Type and Code Type Synonym
 In the implementation of our low-level machine simulation, the Inst data type plays a crucial role. It encapsulates the diverse range of instructions that our machine is capable of executing. These instructions are varied and include:
 
-Arithmetic operations: These are fundamental operations such as addition, subtraction, and multiplication. They operate on integer values, processing the top elements of the stack and updating it with the result.
-Logical operations: This includes instructions to perform boolean logic, such as equality (eq) and less than or equal comparison (le). These operations compare the top two values of the stack and push a boolean result back onto the stack.
-Control operations: These are critical for the flow of the program, including instructions like branch(c1, c2) for conditional execution and loop(c1, c2) for iterative processes.
+*Arithmetic operations*:
+These are fundamental operations such as addition, subtraction, and multiplication. They operate on integer values, processing the top elements of the stack and updating it with the result.
+
+*Logical operations*: 
+This includes instructions to perform boolean logic, such as equality (eq) and less than or equal comparison (le). These operations compare the top two values of the stack and push a boolean result back onto the stack.
+
+*Control operations*: 
+These are critical for the flow of the program, including instructions like branch(c1, c2) for conditional execution and loop(c1, c2) for iterative processes.
 Each of these instructions is represented as a constructor within the Inst data type, making Inst an algebraic data type that encapsulates all possible machine operations.
 
 The Code type, defined as a synonym for a list of Inst values, represents a sequence of instructions. This abstraction allows us to represent a program as a list, with each element being an instruction to be executed by the machine.
 
 
 ### Stack and State Types
-Stack: The Stack type is a crucial component in our simulated machine. It represents the evaluation stack of the machine, a data structure where intermediate computation values are stored and manipulated. During the execution of a program, values are pushed to or popped from the stack based on the operations being performed. The Stack is not just a storage space but also a place where arithmetic and logical operations take effect.
+*Stack*: 
+The Stack type is a crucial component in our simulated machine. It represents the evaluation stack of the machine, a data structure where intermediate computation values are stored and manipulated. During the execution of a program, values are pushed to or popped from the stack based on the operations being performed. The Stack is not just a storage space but also a place where arithmetic and logical operations take effect.
 
-State: The State type in our machine simulation is akin to a snapshot of the machine at any given moment during program execution. It encompasses not only the current values of variables (variable bindings) but also other vital runtime information that the machine needs to maintain as it progresses through the execution of a program. The State is a dynamic entity, continually evolving as the machine executes instructions, making it a fundamental aspect of how our simulation tracks the progress and behavior of the program.
+*State*: 
+The State type in our machine simulation is akin to a snapshot of the machine at any given moment during program execution. It encompasses not only the current values of variables (variable bindings) but also other vital runtime information that the machine needs to maintain as it progresses through the execution of a program. The State is a dynamic entity, continually evolving as the machine executes instructions, making it a fundamental aspect of how our simulation tracks the progress and behavior of the program.
 
 ## Key Functions
 
 ### `createEmptyStack` and `createEmptyState`
 
 **createEmptyStack Function:**
+
 Purpose: This function plays a critical role in initializing the low-level machine's operation by creating and returning an empty stack. The empty stack serves as a foundational element, necessary for starting computations and operations within the machine.
 
 Implementation: The function is designed to generate a stack with no elements. It ensures that the stack is ready to accept values and instructions, laying the groundwork for subsequent computational processes.
@@ -52,6 +60,7 @@ Implementation: The function is designed to generate a stack with no elements. I
 Usage: It is utilized at the beginning of the machine's operation to ensure a clean and predictable start, free from residual data or states.
 
 **createEmptyState Function:**
+
 Purpose: Similar to createEmptyStack, the createEmptyState function is crucial for initializing the machine's state. It generates an initial, blank state that is fundamental for the machine's operation.
 
 Implementation: This function sets up an empty state, typically represented by a clear storage structure, devoid of any variable bindings or pre-existing values.
@@ -72,7 +81,7 @@ Implementation: It carefully processes each element of the stack, transforming i
 stack2Str :: Stack -> String
 stack2Str [] = ""
 stack2Str [x] = stackValue x
-stack2Str (x:xs) =  stackValue x ++ "," ++ stack2Str xs -- TODO, Uncomment all the other function type declarations as you implement them
+stack2Str (x:xs) =  stackValue x ++ "," ++ stack2Str xs 
 ```
 
 **state2Str Function:**
@@ -177,10 +186,10 @@ The primary goal of this compiler is to enable the translation of high-level imp
 
 `Arithmetic Expressions (Aexp)`:
 
-Data Structure: The file defines a data type Inst which includes instructions like Push Integer, Add, Mult, and Sub. These are likely used to represent arithmetic expressions in your compiler.
+Data Structure: The file defines a data type Inst which includes instructions like Push Integer, Add, Mult, and Sub. These are used to represent arithmetic expressions in our compiler.
 Constants: Represented by Push Integer where Integer is the constant value.
-Variables: May be represented using Fetch String and Store String, indicating operations on variables identified by strings.
-Binary Operations: Represented by instructions like Add, Mult, and Sub. These operate on the stack and are likely used for addition, multiplication, and subtraction.
+Variables: Is represented using Fetch String and Store String, indicating operations on variables identified by strings.
+Binary Operations: Represented by instructions like Add, Mult, and Sub. These operate on the stack and are used for addition, multiplication, and subtraction.
 
 `Boolean Expressions (Bexp)`: 
 
@@ -190,7 +199,7 @@ Comparison and Logical Operators: Includes Equ, Le, And, and Neg. These are used
 `Statements (Stm)`: 
 
 Structure: The run function processes instructions (elements of Inst) and manipulates a stack and a state.
-Assignments: Likely handled by Store String, altering the state.
+Assignments: Handled by Store String, altering the state.
 Sequencing: Achieved through the processing of a list of instructions (Code).
 Conditionals and Loops: Represented by Branch Code Code and Loop Code Code, providing structures for if-then-else and while loops.
 
@@ -204,7 +213,7 @@ Implementation: Although the specific details are not visible in the provided sn
 
 `compA`:
 Purpose: The compA function is an auxiliary compiler function dedicated to compiling arithmetic expressions.
-Implementation: This function likely takes an arithmetic expression and generates a sequence of instructions to evaluate the expression. The result of the expression is then pushed onto the machine's evaluation stack. Operations like addition, subtraction, and multiplication are translated into their respective machine instructions.
+Implementation: This function takes an arithmetic expression and generates a sequence of instructions to evaluate the expression. The result of the expression is then pushed onto the machine's evaluation stack. Operations like addition, subtraction, and multiplication are translated into their respective machine instructions.
 
 `compB`:
 Purpose: Similar to compA, compB is tasked with compiling boolean expressions.
