@@ -1,4 +1,9 @@
-# Project Introduction
+# Project Haskell - PFL 2023/2'24
+
+Grupo T03_G09
+
+Ana Carolina da Costa Coutinho - 50%
+Alexandre Henrique Silva dos Santos - 50%
 
 ## Brief Introduction
 This project involves the development of a Haskell program designed to simulate a low-level machine and to compile a small imperative language into machine instructions. This task serves as a practical application of functional programming principles, allowing for a deeper understanding of language translation and execution in computing.
