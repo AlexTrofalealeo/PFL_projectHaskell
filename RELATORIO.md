@@ -187,20 +187,27 @@ The primary goal of this compiler is to enable the translation of high-level imp
 `Arithmetic Expressions (Aexp)`:
 
 Data Structure: The file defines a data type Inst which includes instructions like Push Integer, Add, Mult, and Sub. These are used to represent arithmetic expressions in our compiler.
+
 Constants: Represented by Push Integer where Integer is the constant value.
+
 Variables: Is represented using Fetch String and Store String, indicating operations on variables identified by strings.
+
 Binary Operations: Represented by instructions like Add, Mult, and Sub. These operate on the stack and are used for addition, multiplication, and subtraction.
 
 `Boolean Expressions (Bexp)`: 
 
 Boolean Constants: Represented by Tru and Fals.
+
 Comparison and Logical Operators: Includes Equ, Le, And, and Neg. These are used for equality checks, less than comparisons, logical AND, and negation.
 
 `Statements (Stm)`: 
 
 Structure: The run function processes instructions (elements of Inst) and manipulates a stack and a state.
+
 Assignments: Handled by Store String, altering the state.
+
 Sequencing: Achieved through the processing of a list of instructions (Code).
+
 Conditionals and Loops: Represented by Branch Code Code and Loop Code Code, providing structures for if-then-else and while loops.
 
 ## Compiler Implementation
@@ -209,14 +216,17 @@ Conditionals and Loops: Represented by Branch Code Code and Loop Code Code, prov
 
 `compile`: 
 Purpose: The compile function is the main compiler function. It is responsible for translating a list of imperative statements into a sequence of machine instructions.
+
 Implementation: Although the specific details are not visible in the provided snippet, typically, compile would analyze each statement, determining the necessary instructions to perform the operations represented by the statement. This could involve variable assignments, arithmetic operations, boolean evaluations, and control flow structures.
 
 `compA`:
 Purpose: The compA function is an auxiliary compiler function dedicated to compiling arithmetic expressions.
+
 Implementation: This function takes an arithmetic expression and generates a sequence of instructions to evaluate the expression. The result of the expression is then pushed onto the machine's evaluation stack. Operations like addition, subtraction, and multiplication are translated into their respective machine instructions.
 
 `compB`:
 Purpose: Similar to compA, compB is tasked with compiling boolean expressions.
+
 Implementation: This function translates boolean expressions into a series of machine instructions. It ensures that the evaluation of boolean constants, comparison operations, and logical operators are correctly reflected in the instructions, with the final boolean result pushed onto the evaluation stack.
 
 **Translation Examples:**
